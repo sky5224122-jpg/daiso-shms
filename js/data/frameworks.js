@@ -1,4 +1,4 @@
-import { DOCUMENT_SOURCE_FILES } from './document-files.js?v=20260908_recorddate1';
+import { DOCUMENT_SOURCE_FILES } from './document-files.js?v=20260909_multi1';
 
 /* ============================================================
    법령 · 국제표준 기준 데이터 (Compliance Framework Master)
@@ -108,7 +108,20 @@ export const MSSA_ITEMS = [
     cycle:'반기 1회', docRefs:['SHP-03'], isoRefs:['5.3','9.1.1'], severity:'critical',
     requiredDocs:["책임자·관리감독자 선임·배치·권한·책임 관련 내규","업무수행평가 기준 및 절차 문서","업무수행 평가 결과(반기1회)"],
     companyStatus:'[26H1 평가] 본사·매장 ●적정 / 남사 ●적정 / 부산 ●적정 / 안성 ●적정. 안전보건관리규정 내 책임자 권한·책임·예산 명시. 업무수행 평가기준 구비, 반기 1회 평가·관리 실시',
-    evidenceFiles:['[본사] 26년 상반기 중처법 관리감독자 평가','[남사] 관리감독자 지정 보고','[안성] 관리감독자 지정명단·지정서']
+    evidenceFiles:['[본사] 26년 상반기 중처법 관리감독자 평가','[남사] 관리감독자 지정 보고','[안성] 관리감독자 지정명단·지정서','[매장] 26년 관리감독자 업무수행평가_강남구청역점','[매장] 26년 관리감독자 업무수행평가_구로시장점','[매장] 26년 관리감독자 업무수행평가_목동깨비시장점','[매장] 26년 관리감독자 업무수행평가_스타필드위례점','[매장] 26년 관리감독자 업무수행평가_스타필드하남점','[매장] 26년 관리감독자 업무수행평가_신길점','[매장] 26년 관리감독자 업무수행평가_신도림점','[매장] 26년 관리감독자 업무수행평가_신림역1호점','[매장] 26년 관리감독자 업무수행평가_오류동점','[매장] 26년 관리감독자 업무수행평가_작전역점','[매장] 26년 관리감독자 업무수행평가_주안역점'],
+    reportLinks:[
+      {label:'강남구청역점',url:'docs/evidence/본사·매장/MSSA-4-5_26년 관리감독자 업무수행평가_강남구청역점.pdf'},
+      {label:'구로시장점',url:'docs/evidence/본사·매장/MSSA-4-5_26년 관리감독자 업무수행평가_구로시장점.pdf'},
+      {label:'목동깨비시장점',url:'docs/evidence/본사·매장/MSSA-4-5_26년 관리감독자 업무수행평가_목동깨비시장점.pdf'},
+      {label:'스타필드위례점',url:'docs/evidence/본사·매장/MSSA-4-5_26년 관리감독자 업무수행평가_스타필드위례점.pdf'},
+      {label:'스타필드하남점',url:'docs/evidence/본사·매장/MSSA-4-5_26년 관리감독자 업무수행평가_스타필드하남점.pdf'},
+      {label:'신길점',url:'docs/evidence/본사·매장/MSSA-4-5_26년 관리감독자 업무수행평가_신길점.pdf'},
+      {label:'신도림점',url:'docs/evidence/본사·매장/MSSA-4-5_26년 관리감독자 업무수행평가_신도림점.pdf'},
+      {label:'신림역1호점',url:'docs/evidence/본사·매장/MSSA-4-5_26년 관리감독자 업무수행평가_신림역1호점.pdf'},
+      {label:'오류동점',url:'docs/evidence/본사·매장/MSSA-4-5_26년 관리감독자 업무수행평가_오류동점.pdf'},
+      {label:'작전역점',url:'docs/evidence/본사·매장/MSSA-4-5_26년 관리감독자 업무수행평가_작전역점.pdf'},
+      {label:'주안역점',url:'docs/evidence/본사·매장/MSSA-4-5_26년 관리감독자 업무수행평가_주안역점.pdf'}
+    ]
   },
   {
     id:'MSSA-4-6', framework:'mssa', group:'시행령 제4조 · 안전보건관리체계의 구축 및 이행',
@@ -895,7 +908,7 @@ export const DOC_BODY_TEMPLATE = `1. 목 적
 /* 중처법·산안법 전조 참조 데이터 병합 — 기존 상세 조항 외에 국가법령정보센터
    원문 요약(2026-09-05 강동현 안전보건팀 시드)에서 신규 253건을 참조용으로 추가.
    상세 이행이 필요한 항목은 별도로 companyStatus·evidenceFiles를 채운다. */
-import { MSSA_FULL_ITEMS, OSHA_FULL_ITEMS } from './laws-full.js?v=20260908_recorddate1';
+import { MSSA_FULL_ITEMS, OSHA_FULL_ITEMS } from './laws-full.js?v=20260909_multi1';
 MSSA_ITEMS.push(...MSSA_FULL_ITEMS);
 OSHA_ITEMS.push(...OSHA_FULL_ITEMS);
 

@@ -5,14 +5,14 @@
 import {
   MSSA_ITEMS, OSHA_ITEMS, ISO_ITEMS, ALL_ITEMS, FRAMEWORKS,
   STATUS, STATUS_ORDER, CYCLES, DOC_MASTER, documentDisplayTitle
-} from './data/frameworks.js?v=20260908_recorddate1';
+} from './data/frameworks.js?v=20260909_multi1';
 import {
   $, $$, el, esc, state, getRecord, saveRecord, deleteRecord, progressOf, dueSoon, docStats, APP,
   canEdit, canDelete, halfLabel, fmtDate, today, toast, showSpinner, hideSpinner, uid,
   saveRow, deleteRow,
   attachmentUrl, formatBytes, prepareAttachmentFile, saveAttachmentFile, viewAttachment, deleteAttachmentFile,
   getGuestOpinion, saveGuestOpinion
-} from './core.js?v=20260908_recorddate1';
+} from './core.js?v=20260909_multi1';
 
 const AUDIT_RESULTS = ['적합', '경미 부적합', '중대 부적합', '관찰사항'];
 
@@ -863,7 +863,7 @@ export function attachmentPanelHtml(attachments = [], editable, { hint = '' } = 
       ${editable ? `<div class="attach-add-group">
         <div class="attach-add-title">📎 파일 첨부</div>
         <div class="attach-add">
-          <input class="inp attach-file" type="file" id="xAttachFile" accept=".pdf,.doc,.docx,.xls,.xlsx,.ppt,.pptx,.hwp,.hwpx,.jpg,.jpeg,.png,.webp,.txt,.csv,.zip">
+          <input class="inp attach-file" type="file" id="xAttachFile" accept=".pdf,.doc,.docx,.xls,.xlsx,.ppt,.pptx,.hwp,.hwpx,.jpg,.jpeg,.png,.webp,.txt,.csv,.zip" multiple>
           <input class="inp" id="xAttachFileNote" placeholder="파일 설명·보관 근거 (선택)">
           <button type="button" class="btn sm" id="xAttachFileBtn">파일 추가</button>
         </div>
@@ -894,36 +894,51 @@ export function createAttachmentManager(root, { attachments = [], editable = fal
   };
 
   if (editable) {
-    root.querySelector('#xAttachFileBtn')?.addEventListener('click', async () => {
-      const fileEl = root.querySelector('#xAttachFile');
-      const file = fileEl?.files?.[0];
-      if (!file) { toast('첨부할 파일을 선택해 주세요.', 'bad'); fileEl?.focus(); return; }
+    const xProcessFiles = async (files) => {
+      if (!files.length) { toast('첨부할 파일을 선택해 주세요.', 'bad'); return; }
       const button = root.querySelector('#xAttachFileBtn');
-      button.disabled = true;
-      showSpinner('사진 용량 최적화 중…');
+      if (button) button.disabled = true;
+      showSpinner(files.length > 1 ? `${files.length}개 파일 처리 중…` : '사진 용량 최적화 중…');
+      let added = 0, skipped = 0;
       try {
-        const prepared = await prepareAttachmentFile(file);
-        if (list.some(a => a.kind === 'file' && a.contentHash === prepared.contentHash)) {
-          toast('같은 파일이 이미 등록되어 있습니다.', 'bad'); return;
+        const note = root.querySelector('#xAttachFileNote')?.value?.trim() || '';
+        for (const file of files) {
+          try {
+            const prepared = await prepareAttachmentFile(file);
+            if (list.some(a => a.kind === 'file' && a.contentHash === prepared.contentHash)) { skipped++; continue; }
+            list.push({
+              id: uid('att'), kind: 'file', storage: 'pending', _file: prepared.file,
+              name: prepared.file.name, note, date: new Date().toISOString().slice(0, 10),
+              mime: prepared.file.type, size: prepared.file.size,
+              originalSize: prepared.originalSize, compressed: prepared.compressed, contentHash: prepared.contentHash
+            });
+            added++;
+          } catch (err) { toast(`${file.name}: ${err?.message || String(err)}`, 'bad'); }
         }
-        list.push({
-          id: uid('att'), kind: 'file', storage: 'pending', _file: prepared.file,
-          name: prepared.file.name, note: root.querySelector('#xAttachFileNote').value.trim(),
-          date: new Date().toISOString().slice(0, 10), mime: prepared.file.type, size: prepared.file.size,
-          originalSize: prepared.originalSize, compressed: prepared.compressed, contentHash: prepared.contentHash
-        });
-        fileEl.value = '';
-        root.querySelector('#xAttachFileNote').value = '';
         render();
-        const targetNote = prepared.targetReached === false ? ' 50KB 목표를 넘지만 식별성 보호 품질로 저장합니다.' : '';
-        toast(prepared.compressed ? `파일을 ${formatBytes(prepared.originalSize)}에서 ${formatBytes(prepared.file.size)}로 압축했습니다.${targetNote}` : '파일을 첨부 목록에 추가했습니다.', 'ok');
-      } catch (err) {
-        toast(err?.message || String(err), 'bad');
+        if (added) toast(added === 1 ? '파일을 첨부 목록에 추가했습니다.' : `${added}개 파일을 추가했습니다.${skipped ? ` (중복 ${skipped}건 건너뜀)` : ''}`, 'ok');
+        else if (skipped) toast(`${skipped}개 파일이 이미 등록되어 있습니다.`, 'bad');
       } finally {
         hideSpinner();
-        button.disabled = false;
+        if (button) button.disabled = false;
       }
+    };
+
+    root.querySelector('#xAttachFileBtn')?.addEventListener('click', async () => {
+      const fileEl = root.querySelector('#xAttachFile');
+      if (!fileEl?.files?.length) { toast('첨부할 파일을 선택해 주세요.', 'bad'); fileEl?.focus(); return; }
+      await xProcessFiles([...fileEl.files]);
+      fileEl.value = '';
+      if (root.querySelector('#xAttachFileNote')) root.querySelector('#xAttachFileNote').value = '';
     });
+
+    const xDropZone = root.querySelector('.drawer-attachments');
+    if (xDropZone) {
+      const hl = (on) => xDropZone.classList.toggle('drag-over', on);
+      xDropZone.addEventListener('dragover', e => { e.preventDefault(); e.dataTransfer.dropEffect = 'copy'; hl(true); });
+      xDropZone.addEventListener('dragleave', e => { if (!xDropZone.contains(e.relatedTarget)) hl(false); });
+      xDropZone.addEventListener('drop', async e => { e.preventDefault(); hl(false); const files = [...e.dataTransfer.files].filter(f => f.size > 0); if (files.length) await xProcessFiles(files); });
+    }
 
     root.querySelector('#xAttachLinkBtn')?.addEventListener('click', () => {
       const urlEl = root.querySelector('#xAttachUrl');
@@ -1067,7 +1082,7 @@ export function openItemDrawer(itemId, onSaved) {
         <div class="attach-add-group">
           <div class="attach-add-title"><span class="upload-icon">↑</span><span>파일 첨부<small>사진 50KB 목표 · 15MB 초과 문서 자동 ZIP 압축</small></span></div>
           <div class="attach-add">
-            <input class="inp attach-file" type="file" id="fAttachFile" accept=".pdf,.doc,.docx,.xls,.xlsx,.ppt,.pptx,.hwp,.hwpx,.jpg,.jpeg,.png,.webp,.txt,.csv,.zip">
+            <input class="inp attach-file" type="file" id="fAttachFile" accept=".pdf,.doc,.docx,.xls,.xlsx,.ppt,.pptx,.hwp,.hwpx,.jpg,.jpeg,.png,.webp,.txt,.csv,.zip" multiple>
             <input class="inp" id="fAttachFileNote" placeholder="파일 비고 (선택)">
             <button type="button" class="btn sm attach-action" id="fAttachFileBtn">선택 파일 추가</button>
           </div>
@@ -1225,35 +1240,42 @@ export function openItemDrawer(itemId, onSaved) {
       const preview = drawer.querySelector('#fCompanyPreview');
       if (preview) preview.innerHTML = readableTextHtml(e.target.value, '현재 준비·이행 상황이 입력되면 이곳에 문단별로 표시됩니다.');
     });
-    drawer.querySelector('#fAttachFileBtn')?.addEventListener('click', async () => {
-      const fileEl = drawer.querySelector('#fAttachFile');
-      const file = fileEl.files?.[0];
-      if (!file) { toast('첨부할 파일을 선택해 주세요.', 'bad'); fileEl.focus(); return; }
+    const processFiles = async (files, noteEl) => {
+      if (!files.length) { toast('첨부할 파일을 선택해 주세요.', 'bad'); return; }
       const addBtn = drawer.querySelector('#fAttachFileBtn');
-      addBtn.disabled = true;
-      showSpinner('사진 용량 최적화 중…');
+      if (addBtn) addBtn.disabled = true;
+      showSpinner(files.length > 1 ? `${files.length}개 파일 처리 중…` : '사진 용량 최적화 중…');
+      let added = 0, skipped = 0;
       try {
-        const prepared = await prepareAttachmentFile(file);
-        if (attachments.some(a => a.kind === 'file' && a.contentHash === prepared.contentHash)) {
-          toast('같은 파일이 이미 등록되어 있습니다.', 'bad');
-          return;
+        const note = noteEl?.value?.trim() || '';
+        for (const file of files) {
+          try {
+            const prepared = await prepareAttachmentFile(file);
+            if (attachments.some(a => a.kind === 'file' && a.contentHash === prepared.contentHash)) { skipped++; continue; }
+            attachments.push({
+              id: uid('att'), kind: 'file', storage: 'pending', _file: prepared.file,
+              name: prepared.file.name, note, date: new Date().toISOString().slice(0, 10),
+              mime: prepared.file.type, size: prepared.file.size,
+              originalSize: prepared.originalSize, compressed: prepared.compressed, contentHash: prepared.contentHash
+            });
+            added++;
+          } catch (err) { toast(`${file.name}: ${err?.message || String(err)}`, 'bad'); }
         }
-        attachments.push({
-          id: uid('att'), kind: 'file', storage: 'pending', _file: prepared.file,
-          name: prepared.file.name, note: drawer.querySelector('#fAttachFileNote').value.trim(),
-          date: new Date().toISOString().slice(0, 10), mime: prepared.file.type, size: prepared.file.size,
-          originalSize: prepared.originalSize, compressed: prepared.compressed, contentHash: prepared.contentHash
-        });
-        fileEl.value = '';
-        drawer.querySelector('#fAttachFileNote').value = '';
         renderAttachList();
-        toast(prepared.compressed ? `사진을 ${formatBytes(prepared.originalSize)}에서 ${formatBytes(prepared.file.size)}로 압축했습니다.` : '파일을 첨부 목록에 추가했습니다.', 'ok');
-      } catch (err) {
-        toast(err?.message || String(err), 'bad');
+        if (added) toast(added === 1 ? '파일을 첨부 목록에 추가했습니다.' : `${added}개 파일을 추가했습니다.${skipped ? ` (중복 ${skipped}건 건너뜀)` : ''}`, 'ok');
+        else if (skipped) toast(`${skipped}개 파일이 이미 등록되어 있습니다.`, 'bad');
       } finally {
         hideSpinner();
-        addBtn.disabled = false;
+        if (addBtn) addBtn.disabled = false;
       }
+    };
+
+    drawer.querySelector('#fAttachFileBtn')?.addEventListener('click', async () => {
+      const fileEl = drawer.querySelector('#fAttachFile');
+      if (!fileEl?.files?.length) { toast('첨부할 파일을 선택해 주세요.', 'bad'); fileEl?.focus(); return; }
+      await processFiles([...fileEl.files], drawer.querySelector('#fAttachFileNote'));
+      fileEl.value = '';
+      if (drawer.querySelector('#fAttachFileNote')) drawer.querySelector('#fAttachFileNote').value = '';
     });
 
     drawer.querySelector('#fAttachLinkBtn')?.addEventListener('click', () => {
@@ -1271,6 +1293,18 @@ export function openItemDrawer(itemId, onSaved) {
       drawer.querySelector('#fAttachLinkNote').value = '';
       renderAttachList();
     });
+
+    const dropZone = drawer.querySelector('.attachment-section');
+    if (dropZone) {
+      const highlight = (on) => dropZone.classList.toggle('drag-over', on);
+      dropZone.addEventListener('dragover', e => { e.preventDefault(); e.dataTransfer.dropEffect = 'copy'; highlight(true); });
+      dropZone.addEventListener('dragleave', e => { if (!dropZone.contains(e.relatedTarget)) highlight(false); });
+      dropZone.addEventListener('drop', async e => {
+        e.preventDefault(); highlight(false);
+        const files = [...e.dataTransfer.files].filter(f => f.size > 0);
+        if (files.length) await processFiles(files, drawer.querySelector('#fAttachFileNote'));
+      });
+    }
   }
 
   drawer.querySelector('#fAttachList')?.addEventListener('click', async e => {
