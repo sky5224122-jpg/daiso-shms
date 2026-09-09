@@ -765,7 +765,7 @@ export const DOC_MASTER = [
   { docNo:'SHP-22', type:'procedure', title:'지속적 개선 절차서', category:'개선', companyDocNo:'AAD-HSHT-P-2022-016(3)',
     purpose:'안전보건경영시스템의 적절성·충족성·효과성을 지속적으로 개선하는 방법을 규정한다.', isoRefs:['10.3'], lawRefs:[] },
   { docNo:'SHP-23', type:'procedure', title:'산업안전보건위원회 운영 절차서', category:'리더십', companyDocNo:'AAD-HSHT-P-2026-020(0)',
-    purpose:'산업안전보건위원회의 구성·운영·심의·의결 절차를 규정한다.', isoRefs:['5.4'], lawRefs:['OSHA-024','MSSA-4-7'] },
+    purpose:'산업안전보건위원회의 구성 대상·설치, 위원 구성·자격, 근로자대표 선정·근로자위원 지명, 임기·보궐, 노사협의회 연계, 회의 운영, 심의·의결, 회의록·공지·이행관리, 의결되지 않은 사항의 처리 및 실행서식 13종을 규정한다.', isoRefs:['5.4'], lawRefs:['OSHA-024','MSSA-4-7'] },
   { docNo:'SHP-24', type:'procedure', title:'조달, 임대 및 구매관리 절차서', category:'지원', companyDocNo:'AAD-HSHT-P-2022-010(4)',
     purpose:'안전보건 관련 부품·자재·공구·설비·보호구 등의 조달·임대·구매 시 규격 확인, 안전인증품 여부 등 관리 기준을 규정한다.', isoRefs:['7.1'], lawRefs:[] },
   { docNo:'SHP-25', type:'procedure', title:'반기 점검 및 경영책임자 보고 절차서', category:'성과평가', companyDocNo:'AAD-HSHT-P-2026-012(0)',
