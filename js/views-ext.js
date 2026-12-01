@@ -6,15 +6,15 @@
 import {
   ALL_ITEMS, MSSA_ITEMS, OSHA_ITEMS, ISO_ITEMS, FRAMEWORKS,
   DOC_TYPES, DOC_STATUS, DOC_BODY_TEMPLATE, DOC_MASTER, STATUS, ROLES, documentDisplayTitle, documentSourceFiles
-} from './data/frameworks.js?v=20260924_iso1';
+} from './data/frameworks.js?v=20261201_law1';
 import {
   $, $$, esc, state, getRecord, saveDocument, saveRow, deleteRow, canEdit, canDelete,
   halfLabel, fmtDate, today, toast, docStats, progressOf, uid,
   getSupabaseConfig, setSupabaseConfig, conn, APP,
   getBackups, restoreBackup, deleteBackup,
   showSpinner, hideSpinner, attachmentStorageMode, getAttachmentStorageUsage, getAuditLog, formatBytes
-} from './core.js?v=20260924_iso1';
-import { openDrawer, closeDrawer, kpi, statusBadge, attachmentPanelHtml, createAttachmentManager } from './views-core.js?v=20260924_iso1';
+} from './core.js?v=20261201_law1';
+import { openDrawer, closeDrawer, kpi, statusBadge, attachmentPanelHtml, createAttachmentManager } from './views-core.js?v=20261201_law1';
 
 const confirmDel = msg => window.confirm(msg);
 
@@ -1017,7 +1017,7 @@ export function renderSettings() {
       <span class="ops-arrow">→</span>
       <div class="ops-step">
         <span class="ops-step-no">03</span><div class="ops-step-icon">AUTH</div>
-        <strong>사용자 인증</strong><p>공용 작성 비밀번호 · 관리자 삭제 비밀번호 · 운영 전 Supabase Auth 전환 필요</p>
+        <strong>사용자 인증</strong><p>${esc(authMethod)}</p>
       </div>
       <span class="ops-arrow split">→</span>
       <div class="ops-destinations">
@@ -1056,7 +1056,6 @@ export function renderSettings() {
       </div>
     </div>
 
-    <div class="ops-caution"><span>운영 전 확인</span><p>현재 공용 비밀번호만으로는 Supabase 사용자를 식별할 수 없습니다. 원격 저장을 정식 운영하기 전 <b>Supabase Auth·RLS</b>와 <b>Cloudflare Worker 인증·R2 바인딩</b>을 모두 완료해야 합니다.</p></div>
   </section>
 
   <div class="grid g2">
@@ -1121,13 +1120,46 @@ export function renderSettings() {
 export function bindSettingsEvents(root, rerender) {
   const accEl = $('#allAccounts', root);
   if (accEl && conn.mode === 'supabase') {
-    conn.client.from('shms_profiles').select('login_id,name,dept,role,created_at').order('created_at', { ascending: true })
+    conn.client.from('shms_profiles').select('id,login_id,name,dept,role,created_at').order('created_at', { ascending: true })
       .then(({ data, error }) => {
         if (error) { accEl.innerHTML = `<div style="font-size:12.5px;color:var(--bad)">계정 목록을 불러오지 못했습니다: ${esc(error.message)}</div>`; return; }
         if (!data || !data.length) { accEl.innerHTML = '<div style="font-size:12.5px;color:var(--muted)">등록된 계정이 없습니다.</div>'; return; }
         accEl.innerHTML = '<div class="tbl-wrap"><table class="tbl" style="min-width:0;font-size:12.5px"><thead><tr><th>아이디</th><th>이름</th><th>부서</th><th>권한</th><th>가입일</th></tr></thead><tbody>'
           + data.map(p => `<tr><td>${esc(p.login_id || '-')}</td><td>${esc(p.name || '-')}</td><td>${esc(p.dept || '-')}</td><td>${esc(ROLES[p.role]?.label || p.role || '-')}</td><td>${esc((p.created_at || '').slice(0, 10))}</td></tr>`).join('')
           + '</tbody></table></div>';
+        if (!canDelete()) return;
+        accEl.querySelector('thead tr').insertAdjacentHTML('beforeend', '<th>계정 관리</th>');
+        accEl.querySelectorAll('tbody tr').forEach((row, index) => {
+          const profile = data[index];
+          const action = document.createElement('button');
+          action.className = 'btn';
+          action.textContent = '이름·부서 수정';
+          row.insertCell().append(action);
+          action.onclick = async () => {
+            const name = window.prompt('직원 이름', profile.name || '')?.trim();
+            if (!name) return;
+            const dept = window.prompt('소속 부서', profile.dept || '')?.trim();
+            if (dept === undefined || (name === profile.name && dept === (profile.dept || ''))) return;
+            action.disabled = true;
+            try {
+              let query = conn.client.from('shms_profiles').update({ name, dept }).eq('id', profile.id);
+              for (const key of ['name', 'dept']) {
+                query = profile[key] == null ? query.is(key, null) : query.eq(key, profile[key]);
+              }
+              const result = await query.select('name,dept').maybeSingle();
+              if (result.error) throw result.error;
+              if (!result.data) throw new Error('계정 정보가 변경되었거나 저장 권한이 없습니다. 설정을 다시 열어 주세요.');
+              Object.assign(profile, result.data);
+              row.cells[1].textContent = profile.name;
+              row.cells[2].textContent = profile.dept || '-';
+              toast('직원 이름과 부서를 저장했습니다.');
+            } catch (err) {
+              toast(err.message || '저장하지 못했습니다.');
+            } finally {
+              action.disabled = false;
+            }
+          };
+        });
       });
   }
   const save = $('#sbSave', root);

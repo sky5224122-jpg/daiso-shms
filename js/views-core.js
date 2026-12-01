@@ -5,14 +5,14 @@
 import {
   MSSA_ITEMS, OSHA_ITEMS, ISO_ITEMS, ALL_ITEMS, FRAMEWORKS,
   STATUS, STATUS_ORDER, CYCLES, DOC_MASTER, documentDisplayTitle
-} from './data/frameworks.js?v=20260924_iso1';
+} from './data/frameworks.js?v=20261201_law1';
 import {
   $, $$, el, esc, state, getRecord, saveRecord, deleteRecord, progressOf, dueSoon, docStats, APP,
   canEdit, canDelete, halfLabel, fmtDate, today, toast, showSpinner, hideSpinner, uid,
   saveRow, deleteRow,
   attachmentUrl, formatBytes, prepareAttachmentFile, saveAttachmentFile, viewAttachment, deleteAttachmentFile,
   getGuestOpinion, saveGuestOpinion
-} from './core.js?v=20260924_iso1';
+} from './core.js?v=20261201_law1';
 
 const AUDIT_RESULTS = ['적합', '경미 부적합', '중대 부적합', '관찰사항'];
 
@@ -172,7 +172,7 @@ function executiveReportHtml({ half, all, mssa, osha, iso, docs, critical, due, 
 
       <section class="exec-section exec-two-col">
         <div>
-          <div class="exec-section-head"><span>03</span><div><h3>우선 조치 및 의사결정 요청</h3><p>위험 신호에 따라 즉시 확인이 필요한 과제입니다.</p></div></div>
+          <div class="exec-section-head"><span>03</span><div><h3>우선 조치 및 실행검토 사항</h3><p>위험 신호에 따라 즉시 확인이 필요한 과제입니다.</p></div></div>
           <div class="exec-action-callout"><b>대표이사 요청사항</b><p>${esc(actionLine)}</p></div>
           ${priority.length ? `<ol class="exec-priority">${priority.map((x, n) => `<li><span>${String(n + 1).padStart(2, '0')}</span><div><b>${esc(x.code)} · ${esc(x.title)}</b><p>${esc(x.note)}${x.due ? ` · 기한 ${esc(fmtDate(x.due))}` : ''}</p></div>${statusBadge(x.status)}</li>`).join('')}</ol>` : `<div class="exec-clear"><b>✓</b><div><strong>즉시 상정할 우선 조치가 없습니다</strong><p>등록된 현황상 중대 의무 미이행·기한 임박 항목이 없습니다. 정기 점검과 증빙 최신화는 계속 필요합니다.</p></div></div>`}
         </div>
@@ -270,14 +270,14 @@ export function renderDashboard() {
   const iso  = progressOf(ISO_ITEMS, half);
   const docs = docStats();
 
-  // ISO 조항 4~10 축
-  const axes = ['4','5','6','7','8','9','10'].map(c => {
-    const items = ISO_ITEMS.filter(i => i.group.startsWith(c + '.'));
-    const p = progressOf(items, half);
-    return { short: `${c}장`, label: items[0]?.group || `${c}장`, pct: p.pct, n: items.length };
+  const legalItems = [...MSSA_ITEMS, ...OSHA_ITEMS].filter(i => !i.refOnly);
+  const legal = progressOf(legalItems, half);
+  const evidenceMissing = legalItems.filter(i => {
+    const r = getRecord(i.id, half);
+    return r.status !== 'na' && !r.attachments?.length;
   });
 
-  const critical = ALL_ITEMS
+  const critical = legalItems
     .filter(i => i.severity === 'critical')
     .map(i => ({ i, r: getRecord(i.id, half) }))
     .filter(({ r }) => !['done', 'na'].includes(r.status));
@@ -290,7 +290,7 @@ export function renderDashboard() {
     .sort((a, b) => String(b.r.updated_at).localeCompare(String(a.r.updated_at)))
     .slice(0, 8);
 
-  const halfCycleItems = ALL_ITEMS.filter(i => i.cycle === '반기 1회');
+  const halfCycleItems = legalItems.filter(i => i.cycle === '반기 1회' && getRecord(i.id, half).status !== 'na');
   const halfDone = halfCycleItems.filter(i => getRecord(i.id, half).status === 'done').length;
   const overdueCapa = openCapa.filter(c => c.due_date && c.due_date < new Date().toISOString().slice(0, 10)).length;
 
@@ -299,13 +299,12 @@ export function renderDashboard() {
   ${isGuest ? '<div class="guest-banner" style="margin:12px 0">게스트 전체 권한 모드 — 자료 조회·등록·수정·첨부·삭제가 가능하며 변경 이력이 기록됩니다.</div>' : ''}
   <div class="banner">
     <div class="i">🏛️</div>
-    <div><b>${esc(halfLabel(half))} 이행 현황</b> — 중대재해처벌법 시행령 제4조·제5조, 산업안전보건법, 안전보건관리체계 국제인증기준 요구사항을
-    한 화면에서 관리합니다. 각 조항 카드를 클릭하면 <b>이행 현황·담당자·증빙을 직접 작성</b>할 수 있고, 작성 즉시 이행률에 반영됩니다.</div>
+    <div><b>${esc(halfLabel(half))} 법정 의무 점검</b> · 중대재해처벌법과 산업안전보건법의 이행 기록, 증빙, 후속 조치를 확인하세요.</div>
   </div>
 
   <section class="exec-launch" aria-label="경영진 보고서">
     <div class="exec-launch-mark">CEO</div>
-    <div class="exec-launch-copy"><span>EXECUTIVE REPORTING</span><strong>대표이사 보고용 안전보건관리체계 종합 보고서</strong><p>${esc(halfLabel(half))} 기준 핵심 리스크·이행 수준·의사결정 요청사항을 자동으로 정리합니다.</p></div>
+    <div class="exec-launch-copy"><span>EXECUTIVE REPORTING</span><strong>대표이사 보고용 안전보건관리체계 종합 보고서</strong><p>${esc(halfLabel(half))} 기준 핵심 리스크·이행 수준·실행검토 사항을 자동으로 정리합니다.</p></div>
     <div class="exec-launch-actions"><button class="btn primary" id="execReportToggle">경영 보고서 보기</button><button class="btn" id="analyticsReportToggle">통계 · 개선 분석</button><button class="btn" id="execReportPrint">PDF 인쇄 · 저장</button></div>
   </section>
 
@@ -313,14 +312,13 @@ export function renderDashboard() {
   ${analyticsReportHtml({ half, all, mssa, osha, iso, docs, critical, due, openCapa, overdueCapa })}
 
   <div class="grid g4">
-    ${kpi({ title:'⚖️ 종합 이행률', value:all.pct, unit:'%', tone:'', pct:all.pct,
-            desc:`평가대상 ${all.evaluated}개 / 전체 ${all.total}개 조항` })}
+    ${kpi({ title:'⚖️ 법정 의무 이행률', value:legal.pct, unit:'%', tone:'', pct:legal.pct,
+            desc:`평가대상 ${legal.evaluated}개 / 법정 의무 ${legal.total}개 조항` })}
     ${kpi({ title:'🔴 중대재해처벌법', value:mssa.pct, unit:'%', tone:'red', pct:mssa.pct,
             desc:`시행령 제4조·제5조 ${mssa.total}개 의무` })}
     ${kpi({ title:'📘 산업안전보건법', value:osha.pct, unit:'%', tone:'blue', pct:osha.pct,
             desc:`주요 의무조항 ${osha.total}개` })}
-    ${kpi({ title:'🌐 국제인증기준 적합률', value:iso.pct, unit:'%', tone:'green', pct:iso.pct,
-            desc:`4~10장 ${iso.total}개 요구사항` })}
+    ${kpi({ title:'등록 파일·링크 없는 의무', value:evidenceMissing.length, unit:'건', tone:'orange', desc:'해당 없음·참조 조항 제외' })}
   </div>
 
   <div class="grid g4" style="margin-top:14px">
@@ -335,21 +333,7 @@ export function renderDashboard() {
             desc:`전체 등록 ${state.capa.length}건` })}
   </div>
 
-  <div class="sec-t"><h2>국제인증기준 조항별 이행 수준</h2><div class="l"></div>
-    <span class="n">이행 현황 레이더 · 조항 4~10장</span></div>
-  <div class="card"><div class="card-body">
-    <div class="radar-wrap">
-      <div>${radarSVG(axes)}</div>
-      <div class="radar-legend">
-        ${axes.map(a => `
-          <div class="r">
-            <span class="k" style="background:${a.pct >= 80 ? '#0f9d76' : a.pct >= 50 ? '#e8930c' : '#d92d20'}"></span>
-            <span>${esc(a.label)}<span style="color:var(--faint);font-weight:700"> (${a.n})</span></span>
-            <span class="p">${a.pct}%</span>
-          </div>`).join('')}
-      </div>
-    </div>
-  </div></div>
+  <div class="sec-t"><h2>법정 의무 점검 및 개선</h2><div class="l"></div></div>
 
   <div class="grid g2" style="margin-top:20px">
     <div class="card">
@@ -496,6 +480,7 @@ export function bindDashboardEvents(root, openItem) {
 /* ---------------- 법령/ISO 이행관리 목록 ---------------- */
 
 const listFilter = { q: '', status: 'all', group: 'all', hideNa: true, hideRef: true };
+let inspectionFocus = '';
 
 export function renderCompliance(fw) {
   const F = FRAMEWORKS[fw];
@@ -511,6 +496,10 @@ export function renderCompliance(fw) {
     if (listFilter.hideNa && listFilter.status !== 'na' && (r.status || 'none') === 'na') return false;
     if (listFilter.status !== 'all' && (r.status || 'none') !== listFilter.status) return false;
     if (listFilter.group !== 'all' && i.group !== listFilter.group) return false;
+    if (inspectionFocus && (i.refOnly || r.status === 'na')) return false;
+    if (inspectionFocus === 'files' && r.attachments?.length) return false;
+    if (inspectionFocus === 'owner' && r.owner?.trim()) return false;
+    if (inspectionFocus === 'overdue' && !(r.due_date && r.due_date < today() && r.status !== 'done')) return false;
     if (listFilter.q) {
       const q = listFilter.q.toLowerCase();
       if (!(`${i.code} ${i.title} ${i.requirement} ${r.implementation || ''}`).toLowerCase().includes(q)) return false;
@@ -548,6 +537,9 @@ export function renderCompliance(fw) {
       <button data-s="all" class="${listFilter.status === 'all' ? 'active' : ''}">전체</button>
       ${STATUS_ORDER.map(s => `<button data-s="${s}" class="${listFilter.status === s ? 'active' : ''}">${STATUS[s].label}</button>`).join('')}
     </div>
+    <label>점검 준비 <select id="inspectionFocus" class="inp">
+      ${[['','전체'],['files','첨부·링크 미등록'],['owner','담당 미지정'],['overdue','기한 경과']].map(([v,t]) => `<option value="${v}" ${inspectionFocus === v ? 'selected' : ''}>${t}</option>`).join('')}
+    </select></label>
     <label class="hide-na-toggle" title="해당없음 항목을 목록에서 숨깁니다">
       <input type="checkbox" id="cHideNa" ${listFilter.hideNa ? 'checked' : ''}><span>해당없음 숨기기</span>
     </label>
@@ -694,14 +686,15 @@ function itemCard(i, half) {
         <span class="lv"><span class="chip chip-pen">${esc(i.penalty)}</span></span>
       </div>` : ''}
       <div class="lrow lrow-data">
-        <span class="lk lk-data">🗂️ 자료 보유</span>
+        <span class="lk lk-data">🗂️ 점검 자료</span>
         <span class="lv">
           <span class="chip chip-cnt ${nDocs ? 'on' : ''}">작성·보관자료 <b>${nDocs}</b></span>
-          <span class="chip chip-cnt ${nEvid ? 'on' : ''}">증빙자료 <b>${nEvid}</b></span>
-          <span class="chip chip-cnt ${nFile ? 'on' : ''}">첨부파일 <b>${nFile}</b></span>
+          <span class="chip chip-cnt ${nEvid ? 'on' : ''}">증빙 목록 <b>${nEvid}</b></span>
+          <span class="chip chip-cnt ${nFile ? 'on' : ''}">등록 파일·링크 <b>${nFile}</b></span>
           <span class="chip chip-cnt ${hasStatus ? 'on' : ''}">준비현황 ${hasStatus ? '기재' : '미기재'}</span>
         </span>
       </div>
+      ${r.findings?.trim() ? `<div class="lrow"><span class="lk">미흡·개선사항</span><div class="item-note">${readableTextHtml(r.findings)}</div></div>` : ''}
     </div>
   </div>`;
 }
@@ -1362,6 +1355,7 @@ export function openItemDrawer(itemId, onSaved) {
       if (res.ok) await Promise.allSettled(removedAttachments.map(deleteAttachmentFile));
       toast(res.ok ? (res.local ? '저장했습니다 (로컬 저장)' : '저장했습니다 (Supabase 동기화 완료)') : `로컬 저장됨 · 동기화 실패: ${res.error}`,
             res.ok ? 'ok' : 'bad');
+      if (!res.ok) { renderAttachList(); return; }
       closeDrawer();
       onSaved && onSaved();
     } catch (err) {
@@ -1401,6 +1395,7 @@ export function bindComplianceEvents(root, rerender) {
 
   const hna = $('#cHideNa', root);
   if (hna) hna.addEventListener('change', e => { listFilter.hideNa = e.target.checked; rerender(); });
+  root.querySelector('#inspectionFocus')?.addEventListener('change', e => { inspectionFocus = e.target.value; rerender(); });
 
   const href = $('#cHideRef', root);
   if (href) href.addEventListener('change', e => { listFilter.hideRef = e.target.checked; rerender(); });
@@ -1425,4 +1420,4 @@ export function bindComplianceEvents(root, rerender) {
   });
 }
 
-export function resetFilter() { listFilter.q = ''; listFilter.status = 'all'; listFilter.group = 'all'; listFilter.hideNa = true; listFilter.hideRef = true; }
+export function resetFilter() { inspectionFocus = ''; listFilter.q = ''; listFilter.status = 'all'; listFilter.group = 'all'; listFilter.hideNa = true; listFilter.hideRef = true; }

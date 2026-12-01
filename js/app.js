@@ -6,11 +6,11 @@ import {
   APP, $, $$, esc, state, conn, initSupabase, loadAll, onChange,
   restoreSession, signIn, signUp, signOut, canEdit, currentHalf, recentHalves, halfLabel,
   getRecord, toast, showSpinner, hideSpinner, scheduleDailyAutoBackup
-} from './core.js?v=20260924_iso1';
-import { MSSA_ITEMS, OSHA_ITEMS, ISO_ITEMS, ROLES } from './data/frameworks.js?v=20260924_iso1';
+} from './core.js?v=20261201_law1';
+import { MSSA_ITEMS, OSHA_ITEMS, ISO_ITEMS, ROLES } from './data/frameworks.js?v=20261201_law1';
 import {
   renderDashboard, bindDashboardEvents, renderCompliance, bindComplianceEvents, openItemDrawer, resetFilter
-} from './views-core.js?v=20260924_iso1';
+} from './views-core.js?v=20261201_law1';
 import {
   renderDocuments, bindDocumentEvents,
   renderInspection, bindInspectionEvents,
@@ -22,7 +22,7 @@ import {
   renderBackup, bindBackupEvents,
   renderRestore, bindRestoreEvents,
   renderMemo, bindMemoEvents
-} from './views-ext.js?v=20260924_iso1';
+} from './views-ext.js?v=20261201_law1';
 
 /* ---------------- 화면 정의 ---------------- */
 /* roles가 없으면 로그인한 모든 사용자에게 보인다. roles가 있으면 그 권한만 접근할 수 있다. */
@@ -195,6 +195,7 @@ function renderLogin() {
       try {
         await signIn({ loginId, password });
       } catch (loginError) {
+        if (loginError.code !== 'invalid_credentials') throw loginError;
         const result = await signUp({ loginId, password, name: `게스트 ${loginId.slice(-2)}` });
         if (result.confirmRequired) {
           throw new Error('게스트 계정의 이메일 확인이 필요합니다. 관리자에게 계정 상태를 확인해 주세요.');
