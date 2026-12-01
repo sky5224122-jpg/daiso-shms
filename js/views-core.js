@@ -5,14 +5,14 @@
 import {
   MSSA_ITEMS, OSHA_ITEMS, ISO_ITEMS, ALL_ITEMS, FRAMEWORKS,
   STATUS, STATUS_ORDER, CYCLES, DOC_MASTER, documentDisplayTitle
-} from './data/frameworks.js?v=20261201_law1';
+} from './data/frameworks.js?v=20261201_desk1';
 import {
   $, $$, el, esc, state, getRecord, saveRecord, deleteRecord, progressOf, dueSoon, docStats, APP,
   canEdit, canDelete, halfLabel, fmtDate, today, toast, showSpinner, hideSpinner, uid,
   saveRow, deleteRow,
   attachmentUrl, formatBytes, prepareAttachmentFile, saveAttachmentFile, viewAttachment, deleteAttachmentFile,
   getGuestOpinion, saveGuestOpinion
-} from './core.js?v=20261201_law1';
+} from './core.js?v=20261201_desk1';
 
 const AUDIT_RESULTS = ['적합', '경미 부적합', '중대 부적합', '관찰사항'];
 
@@ -297,41 +297,18 @@ export function renderDashboard() {
   const isGuest = state.user?.role === 'guest';
   return `
   ${isGuest ? '<div class="guest-banner" style="margin:12px 0">게스트 전체 권한 모드 — 자료 조회·등록·수정·첨부·삭제가 가능하며 변경 이력이 기록됩니다.</div>' : ''}
-  <div class="banner">
-    <div class="i">🏛️</div>
-    <div><b>${esc(halfLabel(half))} 법정 의무 점검</b> · 중대재해처벌법과 산업안전보건법의 이행 기록, 증빙, 후속 조치를 확인하세요.</div>
+  <section class="desk-hero"><div><span class="desk-period">${esc(halfLabel(half))}</span><h2>안전보건 업무 현황</h2><p>평가 대상 ${legal.evaluated}개 의무 중 ${legal.counts.done}개 이행 완료</p>
+    <div class="desk-paths"><button data-goto="mssa">중대재해처벌법 ↗</button><button data-goto="osha">산업안전보건법 ↗</button></div></div>
+    <div class="desk-ring" style="--rate:${legal.pct}%"><div><strong>${legal.pct}<small>%</small></strong><span>법정 의무 이행률</span></div></div></section>
+  <div class="desk-actions">
+    ${[['inspection','반기 점검',halfDone+'/'+halfCycleItems.length,'완료 / 대상'],['evidence','증빙 자료함',evidenceMissing.length,'첨부 미등록 의무'],['capa','개선조치',openCapa.length,'진행 중인 조치'],['documents','문서 관리',docs.pct+'%','제정 완료율']].map(([key,title,value,desc]) => `<button data-goto="${key}"><span>${title} <i>↗</i></span><strong>${value}</strong><small>${desc}</small></button>`).join('')}
   </div>
-
-  <section class="exec-launch" aria-label="경영진 보고서">
-    <div class="exec-launch-mark">CEO</div>
-    <div class="exec-launch-copy"><span>EXECUTIVE REPORTING</span><strong>대표이사 보고용 안전보건관리체계 종합 보고서</strong><p>${esc(halfLabel(half))} 기준 핵심 리스크·이행 수준·실행검토 사항을 자동으로 정리합니다.</p></div>
-    <div class="exec-launch-actions"><button class="btn primary" id="execReportToggle">경영 보고서 보기</button><button class="btn" id="analyticsReportToggle">통계 · 개선 분석</button><button class="btn" id="execReportPrint">PDF 인쇄 · 저장</button></div>
-  </section>
+  <div class="desk-reports"><strong>보고서</strong><button class="btn" id="execReportToggle">경영 보고서 보기</button><button class="btn" id="analyticsReportToggle">통계 · 개선 분석</button><button class="btn" id="execReportPrint">보고서 인쇄</button></div>
 
   ${executiveReportHtml({ half, all, mssa, osha, iso, docs, critical, due, openCapa, overdueCapa, halfDone, halfCycleItems })}
   ${analyticsReportHtml({ half, all, mssa, osha, iso, docs, critical, due, openCapa, overdueCapa })}
 
-  <div class="grid g4">
-    ${kpi({ title:'⚖️ 법정 의무 이행률', value:legal.pct, unit:'%', tone:'', pct:legal.pct,
-            desc:`평가대상 ${legal.evaluated}개 / 법정 의무 ${legal.total}개 조항` })}
-    ${kpi({ title:'🔴 중대재해처벌법', value:mssa.pct, unit:'%', tone:'red', pct:mssa.pct,
-            desc:`시행령 제4조·제5조 ${mssa.total}개 의무` })}
-    ${kpi({ title:'📘 산업안전보건법', value:osha.pct, unit:'%', tone:'blue', pct:osha.pct,
-            desc:`주요 의무조항 ${osha.total}개` })}
-    ${kpi({ title:'등록 파일·링크 없는 의무', value:evidenceMissing.length, unit:'건', tone:'orange', desc:'해당 없음·참조 조항 제외' })}
-  </div>
 
-  <div class="grid g4" style="margin-top:14px">
-    ${kpi({ title:'📁 문서체계 구축률', value:docs.pct, unit:'%', tone:'green', pct:docs.pct,
-            desc:`제정 완료 ${docs.approved}건 / 전체 ${docs.total}건` })}
-    ${kpi({ title:'🗓️ 반기 법정점검 완료', value:halfDone, unit:`/${halfCycleItems.length}`, tone:'orange',
-            pct: halfCycleItems.length ? Math.round(halfDone / halfCycleItems.length * 100) : 0,
-            desc:'반기 1회 이상 점검 의무 조항' })}
-    ${kpi({ title:'🚨 중대 미이행·보완', value:critical.length, unit:'건', tone:'red',
-            desc: critical.length ? '즉시 조치가 필요한 핵심 의무' : '중대 의무 미이행 없음' })}
-    ${kpi({ title:'🔧 진행중 개선조치(CAPA)', value:openCapa.length, unit:'건', tone:'orange',
-            desc:`전체 등록 ${state.capa.length}건` })}
-  </div>
 
   <div class="sec-t"><h2>법정 의무 점검 및 개선</h2><div class="l"></div></div>
 
@@ -512,12 +489,6 @@ export function renderCompliance(fw) {
     .filter(x => x.list.length);
 
   return `
-  <div class="banner">
-    <div class="i">${F.icon}</div>
-    <div><b>${esc(F.label)}</b> 이행 관리 — 조항 카드를 클릭하면 오른쪽에 작성 패널이 열립니다.
-    <b>이행 현황·담당자·증빙자료·미흡사항</b>을 직접 입력해 주세요. 입력한 내용은 그대로 이행 증빙으로 출력됩니다.</div>
-  </div>
-
   ${fw === 'iso' ? auditOverviewSectionHtml() : ''}
 
   <div class="grid g4" style="margin-bottom:18px">
@@ -557,7 +528,7 @@ export function renderCompliance(fw) {
     : byGroup.map(({ g, list }) => `
       <div class="sec-t"><h2>${esc(g)}</h2><div class="l"></div><span class="n">${list.length}개 조항</span></div>
       <div class="item-list">
-        ${list.map(i => itemCard(i, half)).join('')}
+        ${list.map(i => fw === 'iso' ? itemCard(i, half) : lawCard(i, half)).join('')}
       </div>`).join('')}`;
 }
 
@@ -614,6 +585,16 @@ function openAuditOverviewDrawer(rec, rerender) {
       closeDrawer(); rerender();
     }
   });
+}
+
+function lawCard(i, half) {
+  const r = getRecord(i.id, half);
+  return `<button type="button" class="law-row" data-item="${esc(i.id)}">
+    <span class="law-key">${esc(i.code)}</span>
+    <span class="law-main"><strong>${esc(i.title)}</strong><small>${esc(r.findings || r.implementation || i.requirement)}</small></span>
+    <span class="law-owner">${esc(r.owner || '담당 미지정')}<small>${r.due_date ? '기한 '+esc(r.due_date) : '기한 미설정'}</small></span>
+    <span class="law-files">첨부 ${(r.attachments || []).length}</span>${statusBadge(r.status)}<span aria-hidden="true">›</span>
+  </button><div class="law-print">${itemCard(i, half)}</div>`;
 }
 
 function itemCard(i, half) {

@@ -1,0 +1,27 @@
+/* 업무 시작 화면과 법정 의무 목록 */
+.login-wrap {background:radial-gradient(ellipse at 70% 12%,#344e60,transparent 54%),#172733}
+.login-card {border-radius:18px;border-top:4px solid #d8303b}
+.sidebar {background:#192a37}.sidebar .nav-item.active {background:#324a57;border-color:#617882}.sidebar .nav-group-t {color:#acbac4}
+.main:has(.law-row) .item-list {display:grid;grid-template-columns:1fr;gap:5px}
+.desk-hero,.desk-actions,.desk-reports,.law-row {box-sizing:border-box}
+.desk-hero {display:flex;align-items:center;justify-content:space-between;gap:24px;padding:clamp(24px,4vw,58px);border-radius:20px;color:white;background:radial-gradient(ellipse at 98% 115%,#41566a 0,transparent 55%),linear-gradient(112deg,#14212e,#213748);border-top:4px solid #dc343f}
+.desk-period {font-size:13px;color:#cbdbe8;font-weight:700}
+.desk-hero h2 {font-size:clamp(26px,3.3vw,49px);line-height:1.2;letter-spacing:-.055em;margin:10px 0}
+.desk-hero p {font-size:15px;color:#e0e8ed;margin:0}
+.desk-paths,.desk-reports {display:flex;align-items:center;gap:9px;flex-wrap:wrap}
+.desk-paths {margin-top:24px}
+.desk-paths button {background:#fff;color:#192837;border:0;border-radius:7px;padding:10px 15px;font:inherit;font-size:13px;font-weight:700;cursor:pointer}
+.desk-ring {width:clamp(112px,13vw,165px);aspect-ratio:1;flex:none;border-radius:50%;padding:8px;background:conic-gradient(#8be4cc var(--rate),#516273 0);box-sizing:border-box}
+.desk-ring>div {width:100%;height:100%;border-radius:50%;background:#223646;display:flex;align-items:center;justify-content:center;flex-direction:column}
+.desk-ring strong {font-size:clamp(30px,4vw,52px);line-height:1.15;letter-spacing:-.06em}.desk-ring small {font-size:.4em}.desk-ring span {font-size:12px;color:#dde7eb}
+.desk-actions {display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:1px;margin:16px 0;background:#d6dee2;border:1px solid #d6dee2;border-radius:14px;overflow:hidden}
+.desk-actions button {border:0;background:white;color:#233244;padding:20px;text-align:left;display:grid;gap:4px;font:inherit;cursor:pointer}
+.desk-actions span {font-weight:750}.desk-actions i {float:right;color:#617180;font-style:normal}.desk-actions strong {font-size:32px;letter-spacing:-.04em}.desk-actions small,.law-row small {font-size:12px;color:#566473}
+.desk-actions button:hover,.law-row:hover {background:#f0f6f6}
+.desk-reports {padding:4px 0 18px}.desk-reports strong {margin-right:8px}
+.law-row {display:grid;grid-template-columns:minmax(72px,.65fr) minmax(180px,4fr) minmax(85px,1fr) auto auto 12px;gap:16px;align-items:center;width:100%;padding:18px 20px;background:white;border:1px solid #d6dfe3;border-radius:10px;color:#1c2e3b;text-align:left;font:inherit;cursor:pointer}
+.law-key {font-weight:750;color:#34516b;font-size:12px}.law-main,.law-owner {display:grid;gap:4px;min-width:0}.law-main strong {font-size:16px;line-height:1.45}.law-main small {overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.law-files,.law-owner {font-size:12px}.law-print {display:none}
+.desk-actions button:focus-visible,.desk-paths button:focus-visible,.law-row:focus-visible {outline:3px solid #27719f;outline-offset:-3px}
+@media(max-width:820px){.law-row {grid-template-columns:1fr auto;gap:6px 12px}.law-main {grid-row:2;grid-column:1/-1}.law-owner {display:flex;flex-wrap:wrap}.law-files {text-align:right}.law-row>:nth-last-child(2){grid-row:1;grid-column:2}.law-row>:last-child{display:none}.desk-actions{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:560px){.desk-hero{padding:20px;gap:12px;align-items:flex-start}.desk-ring{width:78px;padding:4px}.desk-ring span{font-size:9px}.desk-hero p{font-size:12px}.desk-paths{gap:5px;margin-top:14px}.desk-paths button{font-size:11px;padding:7px}.desk-actions button{padding:14px}.desk-reports{gap:5px}}
+@media print {.law-row,.desk-paths,.desk-reports {display:none!important}.law-print{display:block}}
