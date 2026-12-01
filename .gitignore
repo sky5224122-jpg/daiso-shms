@@ -16,3 +16,6 @@ cloudflare/attachment-worker/wrangler.toml
 
 # 원본 심사 대응 자료 압축본 (대용량, 필요한 파일만 docs/reports 등으로 개별 등록)
 *.zip
+
+# 이관된 로컬 참고 저장소와 운영 작업 사본
+/세이프로 참고자료/

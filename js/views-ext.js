@@ -6,17 +6,18 @@
 import {
   ALL_ITEMS, MSSA_ITEMS, OSHA_ITEMS, ISO_ITEMS, FRAMEWORKS,
   DOC_TYPES, DOC_STATUS, DOC_BODY_TEMPLATE, DOC_MASTER, STATUS, ROLES, documentDisplayTitle, documentSourceFiles
-} from './data/frameworks.js?v=20261201_desk1';
+} from './data/frameworks.js?v=20261201_field1';
 import {
   $, $$, esc, state, getRecord, saveDocument, saveRow, deleteRow, canEdit, canDelete,
   halfLabel, fmtDate, today, toast, docStats, progressOf, uid,
   getSupabaseConfig, setSupabaseConfig, conn, APP,
   getBackups, restoreBackup, deleteBackup,
   showSpinner, hideSpinner, attachmentStorageMode, getAttachmentStorageUsage, getAuditLog, formatBytes
-} from './core.js?v=20261201_desk1';
-import { openDrawer, closeDrawer, kpi, statusBadge, attachmentPanelHtml, createAttachmentManager } from './views-core.js?v=20261201_desk1';
+} from './core.js?v=20261201_field1';
+import { openDrawer, closeDrawer, kpi, statusBadge, attachmentPanelHtml, createAttachmentManager } from './views-core.js?v=20261201_field1';
 
 const confirmDel = msg => window.confirm(msg);
+import { FACILITY_CHECKS } from './data/facility-checks.js?v=20261201_field1';
 
 /* ============================================================
    1. 문서체계 (매뉴얼 / 절차서 / 지침서 / 양식)
@@ -358,7 +359,7 @@ export function renderInspection() {
     <div class="i">🗓️</div>
     <div><b>반기 1회 이상 점검 의무</b> — 중대재해처벌법 시행령 제4조 제3·5·7·8·9호 및 제5조는
     <b>반기 1회 이상 점검하고 필요한 조치를 할 것</b>을 요구합니다. <b>중대재해처벌법 상세 화면에서 작성한 이행현황·점검일·담당·증빙은 아래 자동 연동 현황에 즉시 반영</b>됩니다.
-    이 화면의 점검 실시 기록은 전사·현장 점검 회차의 총괄 결과와 사진·보고서를 남길 때만 사용하세요.</div>
+    현장 시설점검은 사업장 유형을 선택해 항목별 결과와 사진을 등록하세요.</div>
   </div>
 
   <div class="grid g4" style="margin-bottom:18px">
@@ -375,6 +376,7 @@ export function renderInspection() {
     ${canEdit() ? `<button class="btn primary" id="inspNew">＋ 점검 회차 총괄 기록</button>` : ''}
     <button class="btn" id="inspPrint">🖨️ 점검결과 인쇄</button>
   </div>
+  <section class="desk-reports"><strong>현장 시설점검</strong>${canEdit() ? Object.keys(FACILITY_CHECKS).map(type => `<button class="btn" data-facility="${esc(type)}">${esc(type)} 점검 시작</button>`).join('') : ''}</section>
 
   <div class="sec-t"><h2>중대재해처벌법 자동 연동 현황</h2><div class="l"></div><span class="n">법령 상세 작성값 · 이 화면에서는 별도 저장하지 않습니다</span></div>
   <div class="tbl-wrap"><table class="tbl">
@@ -404,11 +406,41 @@ export function renderInspection() {
             <td><div class="cell-title">${esc(r.scope || '-')}</div>
                 <div class="cell-sub">${esc((r.result || '').slice(0, 90))}${(r.result || '').length > 90 ? '…' : ''}</div></td>
             <td>${esc(r.inspector || '-')}</td>
-            <td>${r.action_needed === 'Y' ? '<span class="st st-hold">조치필요</span>' : '<span class="st st-done">조치완료</span>'}</td>
+            <td>${r.kind === '시설점검' && r.action_needed === 'Y' ? `<button class="btn sm" data-follow="${esc(r.id)}">${state.capa.some(c => c.id === 'facility-'+r.id) ? '개선조치 보기' : '개선조치 등록'}</button>` : r.action_needed === 'Y' ? '<span class="st st-hold">조치필요</span>' : '<span class="st st-done">조치완료</span>'}</td>
             <td>${canDelete() ? `<button class="btn sm" data-del-insp="${esc(r.id)}">삭제</button>` : ''}</td>
           </tr>`).join('')}</tbody></table></div>`}
 
   `;
+}
+
+function openFacility(type, rec, rerender) {
+  const r = rec || { id:uid('insp'), half:state.half, kind:'시설점검', method:type, date:today(), inspector:state.user?.name || '', attachments:[] };
+  const rows = rec ? r.result.split('\n').map(line => {
+    const end = line.indexOf('] ');
+    return [line.slice(end+2), line.slice(1,end)];
+  }) : FACILITY_CHECKS[type].map(label => [label,'']);
+  let files;
+  openDrawer({ code:'현장 시설점검', title:type+' 시설점검표', editable:canEdit(),
+    body:`<div class="fld"><label>사업장명<input class="inp" id="facilitySite" value="${esc(r.scope || '')}"></label></div>
+      <div class="fld"><label>점검일<input type="date" class="inp" id="facilityDate" value="${esc(r.date)}"></label></div>
+      ${rows.map(([label,value]) => `<label class="fld">${esc(label)}<select class="inp" data-check>${['','양호','미흡','해당 없음'].map(s => `<option value="${s}" ${value===s?'selected':''}>${s || '결과 선택'}</option>`).join('')}</select></label>`).join('')}
+      <label class="fld">현장 소견<textarea class="inp" id="facilityNote">${esc(r.finding || '')}</textarea></label>
+      ${attachmentPanelHtml(r.attachments,canEdit(),{hint:'현장 사진과 점검 증빙을 등록하세요.'})}`,
+    onOpen(root){ files=createAttachmentManager(root,{attachments:r.attachments,editable:canEdit(),itemId:'inspection:'+r.id,half:r.half}); },
+    async onSave(root){
+      const scope=$('#facilitySite',root).value.trim(), date=$('#facilityDate',root).value;
+      const values=[...root.querySelectorAll('[data-check]')].map(s=>s.value);
+      if(!scope || !date || values.includes('')) { toast('사업장·점검일과 모든 항목의 결과를 입력하세요.','bad'); return; }
+      try {
+        const attachments=await files.storePending();
+        const next={...r, scope,date,attachments,result:rows.map(([label],i)=>'['+values[i]+'] '+label).join('\n'),
+          finding:$('#facilityNote',root).value.trim(),action_needed:values.includes('미흡')?'Y':'N'};
+        const result=await saveRow('inspections',next);
+        if(!result.ok){toast('기기 저장됨 · 서버 동기화 실패: '+result.error,'bad');closeDrawer();rerender();return;}
+        await files.commitRemoved();closeDrawer();rerender();toast(result.local?'기기에 저장했습니다.':'시설점검을 저장했습니다.');
+      }catch(err){toast(err.message,'bad');}
+    }
+  });
 }
 
 function openInspDrawer(rec, rerender) {
@@ -475,12 +507,21 @@ export function bindInspectionEvents(root, rerender, openItem) {
   const pr = $('#inspPrint', root); if (pr) pr.addEventListener('click', () => window.print());
   root.addEventListener('click', async e => {
     const del = e.target.closest('[data-del-insp]');
+    const facility = e.target.closest('[data-facility]');
+    if(facility && canEdit()){openFacility(facility.dataset.facility,null,rerender);return;}
+    const follow = e.target.closest('[data-follow]');
+    if(follow){
+      const r=state.inspections.find(i=>i.id===follow.dataset.follow);
+      const existing=state.capa.find(c=>c.id==='facility-'+r.id);
+      if(!existing && !canEdit()){toast('등록된 개선조치가 없습니다.');return;}
+      openCapaDrawer(existing || {id:'facility-'+r.id,raised_date:today(),source:'시설점검',status:'open',title:r.scope+' 시설점검 개선',description:[r.date,...r.result.split('\n').filter(l=>l.startsWith('[미흡]')),r.finding].filter(Boolean).join('\n'),attachments:[]},rerender);return;
+    }
     if (del) { e.stopPropagation();
       if (!canDelete()) { toast('삭제는 마스터 관리자만 할 수 있습니다.', 'bad'); return; }
       if (confirmDel('이 점검 기록을 삭제할까요?')) { const res = await deleteRow('inspections', del.dataset.delInsp); toast(res.ok ? '삭제했습니다.' : res.error, res.ok ? 'ok' : 'bad'); rerender(); }
       return; }
     const row = e.target.closest('[data-insp]');
-    if (row) { openInspDrawer(state.inspections.find(x => x.id === row.dataset.insp), rerender); return; }
+    if (row) { const rec=state.inspections.find(x=>x.id===row.dataset.insp); if(rec.kind==='시설점검') openFacility(rec.method,rec,rerender); else openInspDrawer(rec,rerender); return; }
     const it = e.target.closest('[data-item]');
     if (it) openItem(it.dataset.item);
   });
@@ -551,7 +592,7 @@ function openCapaDrawer(rec, rerender) {
       <div class="fld-row">
         <div class="fld"><label>접수일</label><input class="inp" type="date" id="cDate" value="${esc(c.raised_date)}"></div>
         <div class="fld"><label>발생 경로</label>
-          <select class="inp" id="cSrc">${['반기 점검','내부심사','외부심사','정부점검','사고·아차사고','근로자 의견','위험성평가','기타']
+          <select class="inp" id="cSrc">${['반기 점검','시설점검','내부심사','외부심사','정부점검','사고·아차사고','근로자 의견','위험성평가','기타']
             .map(s => `<option ${c.source === s ? 'selected' : ''}>${s}</option>`).join('')}</select></div>
       </div>
       <div class="fld"><label>제목</label><input class="inp" id="cTitle" value="${esc(c.title)}" placeholder="예) 3개 매장 소화기 점검표 미기재"></div>
