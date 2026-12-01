@@ -1,0 +1,16 @@
+name = "daiso-shms-field"
+main = "src/field.js"
+compatibility_date = "2026-08-13"
+workers_dev = true
+
+[vars]
+SUPABASE_URL = "https://zjnjbvkbxzpxtswqzoau.supabase.co"
+APP_ORIGIN = "https://sky5224122-jpg.github.io"
+
+[[durable_objects.bindings]]
+name = "BOOK"
+class_name = "FieldBook"
+
+[[migrations]]
+tag = "v1"
+new_sqlite_classes = ["FieldBook"]
