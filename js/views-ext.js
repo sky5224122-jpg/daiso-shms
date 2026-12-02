@@ -6,18 +6,18 @@
 import {
   ALL_ITEMS, MSSA_ITEMS, OSHA_ITEMS, ISO_ITEMS, FRAMEWORKS,
   DOC_TYPES, DOC_STATUS, DOC_BODY_TEMPLATE, DOC_MASTER, STATUS, ROLES, documentDisplayTitle, documentSourceFiles
-} from './data/frameworks.js?v=20261201_ops1';
+} from './data/frameworks.js?v=20261202_pending1';
 import {
   $, $$, esc, state, getRecord, saveDocument, saveRow, deleteRow, canEdit, canDelete,
   halfLabel, fmtDate, today, toast, docStats, progressOf, uid,
   getSupabaseConfig, setSupabaseConfig, conn, APP,
   getBackups, restoreBackup, deleteBackup,
   showSpinner, hideSpinner, attachmentStorageMode, getAttachmentStorageUsage, getAuditLog, formatBytes
-} from './core.js?v=20261201_ops1';
-import { openDrawer, closeDrawer, kpi, statusBadge, attachmentPanelHtml, createAttachmentManager } from './views-core.js?v=20261201_ops1';
+} from './core.js?v=20261202_pending1';
+import { openDrawer, closeDrawer, kpi, statusBadge, attachmentPanelHtml, createAttachmentManager } from './views-core.js?v=20261202_pending1';
 
 const confirmDel = msg => window.confirm(msg);
-import { FACILITY_CHECKS } from './data/facility-checks.js?v=20261201_ops1';
+import { FACILITY_CHECKS } from './data/facility-checks.js?v=20261202_pending1';
 
 /* ============================================================
    1. 문서체계 (매뉴얼 / 절차서 / 지침서 / 양식)
