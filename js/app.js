@@ -6,14 +6,14 @@ import {
   APP, $, $$, esc, state, conn, initSupabase, loadAll, onChange,
   restoreSession, signIn, signUp, signOut, canEdit, currentHalf, recentHalves, halfLabel,
   getRecord, toast, showSpinner, hideSpinner, scheduleDailyAutoBackup
-} from './core.js?v=20261202_pending1';
-import { MSSA_ITEMS, OSHA_ITEMS, ISO_ITEMS, ROLES } from './data/frameworks.js?v=20261202_pending1';
+} from './core.js?v=20261204_sejong1';
+import { MSSA_ITEMS, OSHA_ITEMS, ISO_ITEMS, ROLES } from './data/frameworks.js?v=20261204_sejong1';
 import {
   renderDashboard, bindDashboardEvents, renderCompliance, bindComplianceEvents, openItemDrawer, resetFilter
-} from './views-core.js?v=20261202_pending1';
+} from './views-core.js?v=20261204_sejong1';
 import {
   renderDocuments, bindDocumentEvents,
-  renderInspection, bindInspectionEvents,
+  renderInspection, bindInspectionEvents, showSejongDesk,
   renderCapa, bindCapaEvents,
   renderEvidence, bindEvidenceEvents,
   renderOrg, bindOrgEvents,
@@ -22,10 +22,10 @@ import {
   renderBackup, bindBackupEvents,
   renderRestore, bindRestoreEvents,
   renderMemo, bindMemoEvents
-} from './views-ext.js?v=20261202_pending1';
+} from './views-ext.js?v=20261204_sejong1';
 
 /* ---------------- 화면 정의 ---------------- */
-import { showFieldWork } from './field-work.js?v=20261202_pending1';
+import { showFieldWork } from './field-work.js?v=20261204_sejong1';
 /* roles가 없으면 로그인한 모든 사용자에게 보인다. roles가 있으면 그 권한만 접근할 수 있다. */
 const NAV = [
   { group: '이행 현황', items: [
@@ -39,6 +39,7 @@ const NAV = [
     { key:'documents', icon:'📁', label:'절차서 · 지침서', crumb:'문서체계', title:'안전보건 문서체계 (매뉴얼·절차서·지침서·양식)' }
   ]},
   { group: '실행 관리', items: [
+    { key:'sejong', icon:'🏭', label:'세종 현장 업무', crumb:'현장 실행', title:'세종물류센터 안전보건 현장 업무' },
     { key:'tbm',icon:'👷',label:'작업 전 안전회의',crumb:'현장 실행',title:'작업 전 안전회의 · 참석 확인' },
     { key:'permits',icon:'📋',label:'작업허가 · 결재',crumb:'현장 실행',title:'작업허가 신청 · 결재' },
     { key:'siteStats',icon:'📊',label:'사업장별 통계',crumb:'현장 실행',title:'사업장별 실행 현황' },
@@ -357,6 +358,9 @@ function route() {
   const openItem = id => openItemDrawer(id, rerender);
 
   switch (key) {
+    case 'sejong':
+      showSejongDesk(view,rerender);
+      break;
     case 'tbm': case 'permits': case 'siteStats':
       showFieldWork(view,key);
       break;

@@ -6,18 +6,18 @@
 import {
   ALL_ITEMS, MSSA_ITEMS, OSHA_ITEMS, ISO_ITEMS, FRAMEWORKS,
   DOC_TYPES, DOC_STATUS, DOC_BODY_TEMPLATE, DOC_MASTER, STATUS, ROLES, documentDisplayTitle, documentSourceFiles
-} from './data/frameworks.js?v=20261202_pending1';
+} from './data/frameworks.js?v=20261204_sejong1';
 import {
   $, $$, esc, state, getRecord, saveDocument, saveRow, deleteRow, canEdit, canDelete,
   halfLabel, fmtDate, today, toast, docStats, progressOf, uid,
   getSupabaseConfig, setSupabaseConfig, conn, APP,
   getBackups, restoreBackup, deleteBackup,
   showSpinner, hideSpinner, attachmentStorageMode, getAttachmentStorageUsage, getAuditLog, formatBytes
-} from './core.js?v=20261202_pending1';
-import { openDrawer, closeDrawer, kpi, statusBadge, attachmentPanelHtml, createAttachmentManager } from './views-core.js?v=20261202_pending1';
+} from './core.js?v=20261204_sejong1';
+import { openDrawer, closeDrawer, kpi, statusBadge, attachmentPanelHtml, createAttachmentManager } from './views-core.js?v=20261204_sejong1';
 
 const confirmDel = msg => window.confirm(msg);
-import { FACILITY_CHECKS } from './data/facility-checks.js?v=20261202_pending1';
+import { FACILITY_CHECKS } from './data/facility-checks.js?v=20261204_sejong1';
 
 /* ============================================================
    1. 문서체계 (매뉴얼 / 절차서 / 지침서 / 양식)
@@ -413,8 +413,23 @@ export function renderInspection() {
   `;
 }
 
-function openFacility(type, rec, rerender) {
-  const r = rec || { id:uid('insp'), half:state.half, kind:'시설점검', method:type, date:today(), inspector:state.user?.name || '', attachments:[] };
+export function showSejongDesk(root,rerender){
+  const site='세종물류센터';
+  const rows=state.inspections.filter(r=>r.half===state.half && r.kind==='시설점검' && (r.scope||'').replace(/\s/g,'')===site).sort((a,b)=>String(b.date).localeCompare(String(a.date)));
+  const action=r=>state.capa.find(c=>c.id==='facility-'+r.id);
+  root.innerHTML=`<section class="desk-hero"><div><span class="desk-period">2027년 1월 1일 부임 · 선택 반기 기준</span><h2>세종물류센터 현장 업무</h2><p>작업 전 위험을 확인하고, 미흡사항은 개선 결과와 증빙까지 같은 기록에서 추적합니다.</p>
+    ${canEdit()?'<button id="sejongInspect" class="btn">세종 시설점검 작성</button>':''}</div></section>
+    <section class="desk-reports"><strong>작업 전</strong><a class="btn" href="#/tbm">안전회의 · 참석 서명</a><a class="btn" href="#/permits">작업허가 · 결재</a></section>
+    <div class="sec-t"><h2>세종 시설점검 ${rows.length}건</h2></div>
+    ${rows.map(r=>`<div class="desk-reports"><strong>${esc(r.date)} · ${esc(r.inspector||'점검자 미기재')}</strong><span>${r.action_needed==='Y'?'미흡사항 있음':'미흡사항 없음'} · 첨부 ${r.attachments?.length||0}건</span>${canEdit()?`<button class="btn" data-insp="${esc(r.id)}">점검표 열기</button>`:''}${r.action_needed==='Y'&&(action(r)||canEdit())?`<button class="btn" data-follow="${esc(r.id)}">${action(r)?'개선조치 보기':'개선조치 등록'}</button>`:''}</div>`).join('')||'<p class="card" style="padding:16px">선택한 반기에 세종 시설점검이 없습니다. 점검을 저장하면 이곳에 표시됩니다.</p>'}
+    <section class="desk-reports"><strong>법정 의무와 증빙 확인</strong><a class="btn" href="#/osha">산업안전보건법</a><a class="btn" href="#/mssa">중대재해처벌법</a><a class="btn" href="#/evidence">증빙 자료함</a><a class="btn" href="#/siteStats">사업장별 통계</a></section>
+    <p>시설점검 목록만 세종 기준입니다. 안전회의·작업허가 등록 시 사업장명에 ‘세종물류센터’를 입력하세요. 법령·증빙 화면은 기존 공동 자료를 표시합니다.</p>`;
+  root.querySelector('#sejongInspect')?.addEventListener('click',()=>{if(canEdit())openFacility('물류센터',null,rerender,site)});
+  bindInspectionEvents(root,rerender,()=>{});
+}
+
+function openFacility(type, rec, rerender, initialScope='') {
+  const r = rec || { id:uid('insp'), half:state.half, kind:'시설점검', method:type, scope:initialScope, date:today(), inspector:state.user?.name || '', attachments:[] };
   const rows = rec ? r.result.split('\n').map(line => {
     const end = line.indexOf('] ');
     return [line.slice(end+2), line.slice(1,end)];

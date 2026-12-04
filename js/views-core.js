@@ -5,14 +5,14 @@
 import {
   MSSA_ITEMS, OSHA_ITEMS, ISO_ITEMS, ALL_ITEMS, FRAMEWORKS,
   STATUS, STATUS_ORDER, CYCLES, DOC_MASTER, documentDisplayTitle
-} from './data/frameworks.js?v=20261202_pending1';
+} from './data/frameworks.js?v=20261204_sejong1';
 import {
   $, $$, el, esc, state, getRecord, saveRecord, deleteRecord, progressOf, dueSoon, docStats, APP,
   canEdit, canDelete, halfLabel, fmtDate, today, toast, showSpinner, hideSpinner, uid,
   saveRow, deleteRow,
   attachmentUrl, formatBytes, prepareAttachmentFile, saveAttachmentFile, viewAttachment, deleteAttachmentFile,
   getGuestOpinion, saveGuestOpinion
-} from './core.js?v=20261202_pending1';
+} from './core.js?v=20261204_sejong1';
 
 const AUDIT_RESULTS = ['적합', '경미 부적합', '중대 부적합', '관찰사항'];
 
@@ -298,7 +298,7 @@ export function renderDashboard() {
   return `
   ${isGuest ? '<div class="guest-banner" style="margin:12px 0">게스트 전체 권한 모드 — 자료 조회·등록·수정·첨부·삭제가 가능하며 변경 이력이 기록됩니다.</div>' : ''}
   <section class="desk-hero"><div><span class="desk-period">${esc(halfLabel(half))}</span><h2>안전보건 업무 현황</h2><p>평가 대상 ${legal.evaluated}개 의무 중 ${legal.counts.done}개 이행 완료</p>
-    <div class="desk-paths"><button data-goto="mssa">중대재해처벌법 ↗</button><button data-goto="osha">산업안전보건법 ↗</button></div></div>
+    <div class="desk-paths"><button data-goto="sejong">세종 현장 업무</button><button data-goto="mssa">중대재해처벌법 ↗</button><button data-goto="osha">산업안전보건법 ↗</button></div></div>
     <div class="desk-ring" style="--rate:${legal.pct}%"><div><strong>${legal.pct}<small>%</small></strong><span>법정 의무 이행률</span></div></div></section>
   <div class="desk-actions">
     ${[['inspection','반기 점검',halfDone+'/'+halfCycleItems.length,'완료 / 대상'],['evidence','증빙 자료함',evidenceMissing.length,'첨부 미등록 의무'],['capa','개선조치',openCapa.length,'진행 중인 조치'],['documents','문서 관리',docs.pct+'%','제정 완료율']].map(([key,title,value,desc]) => `<button data-goto="${key}"><span>${title} <i>↗</i></span><strong>${value}</strong><small>${desc}</small></button>`).join('')}
