@@ -6,18 +6,18 @@
 import {
   ALL_ITEMS, MSSA_ITEMS, OSHA_ITEMS, ISO_ITEMS, FRAMEWORKS,
   DOC_TYPES, DOC_STATUS, DOC_BODY_TEMPLATE, DOC_MASTER, STATUS, ROLES, documentDisplayTitle, documentSourceFiles
-} from './data/frameworks.js?v=20261204_hub1';
+} from './data/frameworks.js?v=20261204_hub2';
 import {
   $, $$, esc, state, getRecord, saveDocument, saveRow, deleteRow, canEdit, canDelete,
   halfLabel, fmtDate, today, toast, docStats, progressOf, uid,
   getSupabaseConfig, setSupabaseConfig, conn, APP,
   getBackups, restoreBackup, deleteBackup,
   showSpinner, hideSpinner, attachmentStorageMode, getAttachmentStorageUsage, getAuditLog, formatBytes
-} from './core.js?v=20261204_hub1';
-import { openDrawer, closeDrawer, kpi, statusBadge, attachmentPanelHtml, createAttachmentManager } from './views-core.js?v=20261204_hub1';
+} from './core.js?v=20261204_hub2';
+import { openDrawer, closeDrawer, kpi, statusBadge, attachmentPanelHtml, createAttachmentManager } from './views-core.js?v=20261204_hub2';
 
 const confirmDel = msg => window.confirm(msg);
-import { FACILITY_CHECKS } from './data/facility-checks.js?v=20261204_hub1';
+import { FACILITY_CHECKS } from './data/facility-checks.js?v=20261204_hub2';
 
 /* ============================================================
    1. 문서체계 (매뉴얼 / 절차서 / 지침서 / 양식)
@@ -413,27 +413,44 @@ export function renderInspection() {
   `;
 }
 
-import {categories,centerRegister} from './center-register.js?v=20261204_hub1';
+import {categories,centerRegister} from './center-register.js?v=20261204_hub2';
 const activeCenter='세종물류센터';
 export function showCenterRegister(root,kind){centerRegister(root,kind,activeCenter,{state,esc,canEdit,openDrawer,closeDrawer,saveRow,uid,today,toast});}
 export function showSejongDesk(root,rerender){
   const site=activeCenter;
   const rows=state.inspections.filter(r=>r.half===state.half && r.kind==='시설점검' && (r.scope||'').replace(/\s/g,'')===site).sort((a,b)=>String(b.date).localeCompare(String(a.date)));
   const action=r=>state.capa.find(c=>c.id==='facility-'+r.id);
+  const pending=r=>r.action_needed==='Y'&&!action(r);
+  const names=aa=>(aa||[]).map(a=>a.name||'이름 없는 증빙').join(', ')||'미등록';
+  const report=rows.map(r=>{
+    const c=action(r),bad=(r.result||'').split('\n').filter(s=>s.startsWith('[미흡]')).map(s=>s.slice(4).trim()).join(' · ');
+    const law=c?.item_id&&ALL_ITEMS.find(x=>x.id===c.item_id);
+    return `<article><h3>${esc(r.date)} · ${esc(r.inspector||'점검자 미기재')}</h3><p>미흡 항목: ${esc(bad||(r.action_needed==='Y'?'점검표 확인 필요':'없음'))}</p><p>현장 소견: ${esc(r.finding||'미기재')}</p><p>개선 상태: ${esc(c?(CAPA_STATUS[c.status]||c.status):(pending(r)?'조치 미등록':'조치 대상 아님'))} · 담당: ${esc(c?.owner||'—')} · 기한: ${esc(c?.due_date||'—')}</p><p>조치 내용: ${esc(c?.action||'—')} · 관련 조항: ${esc(law?law.code+' '+law.title:'미연결')}</p><p>점검 증빙: ${esc(names(r.attachments))}<br>개선 증빙: ${esc(names(c?.attachments))}</p></article>`;
+  }).join('')||'<p>이 반기에 등록된 세종 시설점검이 없습니다.</p>';
   root.innerHTML=`<section class="desk-hero"><div><span class="desk-period">2027년 1월 1일 부임 · 선택 반기 기준</span><h2>세종물류센터 현장 업무</h2><p>작업 전 위험을 확인하고, 미흡사항은 개선 결과와 증빙까지 같은 기록에서 추적합니다.</p>
     ${canEdit()?'<button id="sejongInspect" class="btn">세종 시설점검 작성</button>':''}</div></section>
     <div class="desk-actions" aria-label="세종 현장 업무 요약">
       <button data-center-list><span>현장 실행</span><strong>${rows.length}건</strong><small>선택 반기 시설점검</small></button>
-      <button data-center-list><span>개선 확인</span><strong>${rows.filter(r=>r.action_needed==='Y'&&!action(r)).length}건</strong><small>미흡 점검 중 개선조치 미등록</small></button>
+      <button data-center-list="pending"><span>개선 확인</span><strong>${rows.filter(pending).length}건</strong><small>미흡 점검 중 개선조치 미등록</small></button>
       <button data-center-path="expense"><span>운영 비용</span><strong>사용 대장</strong><small>지출 내역 · 반기 합계 · 증빙 위치</small></button>
       <button data-center-path="resource"><span>외부 업무</span><strong>원본 찾기</strong><small>위험성평가 · 도급안전관리</small></button></div>
     <section class="desk-reports"><strong>작업 전</strong><a class="btn" href="#/tbm">안전회의 · 참석 서명</a><a class="btn" href="#/permits">작업허가 · 결재</a></section>
     <div class="sec-t" id="centerInspectionList" tabindex="-1"><h2>세종 시설점검 ${rows.length}건</h2></div>
-    ${rows.map(r=>`<div class="desk-reports"><strong>${esc(r.date)} · ${esc(r.inspector||'점검자 미기재')}</strong><span>${r.action_needed==='Y'?'미흡사항 있음':'미흡사항 없음'} · 첨부 ${r.attachments?.length||0}건</span>${canEdit()?`<button class="btn" data-insp="${esc(r.id)}">점검표 열기</button>`:''}${r.action_needed==='Y'&&(action(r)||canEdit())?`<button class="btn" data-follow="${esc(r.id)}">${action(r)?'개선조치 보기':'개선조치 등록'}</button>`:''}</div>`).join('')||'<p class="card" style="padding:16px">선택한 반기에 세종 시설점검이 없습니다. 점검을 저장하면 이곳에 표시됩니다.</p>'}
+    <div class="desk-reports"><button class="btn" data-center-list>전체 점검 보기</button><button class="btn" id="centerReportPrint">반기 점검·조치표 인쇄</button><span aria-live="polite" id="centerFilterInfo"></span></div>
+    ${rows.map(r=>`<div class="desk-reports" data-center-row><strong>${esc(r.date)} · ${esc(r.inspector||'점검자 미기재')}</strong><span>${r.action_needed==='Y'?'미흡사항 있음':'미흡사항 없음'} · 첨부 ${r.attachments?.length||0}건</span>${canEdit()?`<button class="btn" data-insp="${esc(r.id)}">점검표 열기</button>`:''}${r.action_needed==='Y'&&(action(r)||canEdit())?`<button class="btn" data-follow="${esc(r.id)}">${action(r)?'개선조치 보기':'개선조치 등록'}</button>`:''}</div>`).join('')||'<p class="card" style="padding:16px">선택한 반기에 세종 시설점검이 없습니다. 점검을 저장하면 이곳에 표시됩니다.</p>'}
     <section class="desk-reports"><strong>법정 의무와 증빙 확인</strong><a class="btn" href="#/osha">산업안전보건법</a><a class="btn" href="#/mssa">중대재해처벌법</a><a class="btn" href="#/evidence">증빙 자료함</a><a class="btn" href="#/siteStats">사업장별 통계</a></section>
     <p>시설점검·비용·업무 위치는 세종 기준입니다. 법령·증빙은 기존 공동 자료입니다. 센터 표시는 계정별 접근 제한을 의미하지 않습니다.</p>`;
   root.querySelectorAll('[data-center-path]').forEach(b=>b.onclick=()=>{location.hash='#/'+b.dataset.centerPath});
-  root.querySelectorAll('[data-center-list]').forEach(b=>b.onclick=()=>root.querySelector('#centerInspectionList').focus());
+  const listTitle=root.querySelector('#centerInspectionList');
+  const cards=[...root.querySelectorAll('[data-center-row]')];
+  root.querySelectorAll('[data-center-list]').forEach(b=>b.onclick=()=>{
+    const filtered=b.dataset.centerList==='pending';cards.forEach((el,i)=>{el.style.display=filtered&&!pending(rows[i])?'none':''});
+    root.querySelector('#centerFilterInfo').textContent=filtered?'개선조치 미등록 '+rows.filter(pending).length+'건':'전체 '+rows.length+'건';listTitle.focus();
+  });
+  root.querySelector('#centerReportPrint').onclick=()=>{
+    const w=window.open('','_blank');if(!w){toast('브라우저에서 팝업을 허용한 뒤 다시 눌러 주세요.','bad');return}
+    w.opener=null;w.document.write('<!doctype html><html lang="ko"><meta charset="utf-8"><title>세종물류센터 반기 점검·조치표</title><style>body{font:16px/1.6 system-ui;max-width:850px;margin:2em auto;padding:0 1em}article{border-top:1px solid #888;break-inside:avoid}p{overflow-wrap:anywhere;margin:.3em 0}@media print{button{display:none}}</style><h1>세종물류센터 반기 점검·조치표</h1><p>'+esc(halfLabel(state.half))+' · 전체 '+rows.length+'건 · 개선조치 미등록 '+rows.filter(pending).length+'건</p><p>증빙명 목록이며 원본 파일은 포함되지 않습니다.</p><button>인쇄 또는 PDF 저장</button>'+report+'</html>');w.document.close();w.document.querySelector('button').onclick=()=>w.print();w.focus();w.print();
+  };
   root.querySelector('#sejongInspect')?.addEventListener('click',()=>{if(canEdit())openFacility('물류센터',null,rerender,site)});
   bindInspectionEvents(root,rerender,()=>{});
 }

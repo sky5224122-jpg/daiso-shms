@@ -6,11 +6,11 @@ import {
   APP, $, $$, esc, state, conn, initSupabase, loadAll, onChange,
   restoreSession, signIn, signUp, signOut, canEdit, currentHalf, recentHalves, halfLabel,
   getRecord, toast, showSpinner, hideSpinner, scheduleDailyAutoBackup
-} from './core.js?v=20261204_hub1';
-import { MSSA_ITEMS, OSHA_ITEMS, ISO_ITEMS, ROLES } from './data/frameworks.js?v=20261204_hub1';
+} from './core.js?v=20261204_hub2';
+import { MSSA_ITEMS, OSHA_ITEMS, ISO_ITEMS, ROLES } from './data/frameworks.js?v=20261204_hub2';
 import {
   renderDashboard, bindDashboardEvents, renderCompliance, bindComplianceEvents, openItemDrawer, resetFilter
-} from './views-core.js?v=20261204_hub1';
+} from './views-core.js?v=20261204_hub2';
 import {
   renderDocuments, bindDocumentEvents,
   renderInspection, bindInspectionEvents, showSejongDesk, showCenterRegister,
@@ -22,10 +22,10 @@ import {
   renderBackup, bindBackupEvents,
   renderRestore, bindRestoreEvents,
   renderMemo, bindMemoEvents
-} from './views-ext.js?v=20261204_hub1';
+} from './views-ext.js?v=20261204_hub2';
 
 /* ---------------- 화면 정의 ---------------- */
-import { showFieldWork } from './field-work.js?v=20261204_hub1';
+import { showFieldWork } from './field-work.js?v=20261204_hub2';
 /* roles가 없으면 로그인한 모든 사용자에게 보인다. roles가 있으면 그 권한만 접근할 수 있다. */
 const NAV = [
   { group: '물류센터 운영', items: [

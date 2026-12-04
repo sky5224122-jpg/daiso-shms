@@ -1,6 +1,6 @@
-import { esc,state,conn,canEdit,getSupabaseConfig,today,toast } from './core.js?v=20261204_hub1';
-import { openDrawer,closeDrawer,attachmentPanelHtml,createAttachmentManager } from './views-core.js?v=20261204_hub1';
-import { PERMITS } from './data/permit-types.js?v=20261204_hub1';
+import { esc,state,conn,canEdit,getSupabaseConfig,today,toast } from './core.js?v=20261204_hub2';
+import { openDrawer,closeDrawer,attachmentPanelHtml,createAttachmentManager } from './views-core.js?v=20261204_hub2';
+import { PERMITS } from './data/permit-types.js?v=20261204_hub2';
 
 async function request(cmd){
   if(conn.mode!=='supabase')throw Error('공동 계정으로 로그인해 주세요.');
