@@ -1,6 +1,6 @@
-import { esc,state,conn,canEdit,getSupabaseConfig,today,toast } from './core.js?v=20261204_sejong1';
-import { openDrawer,closeDrawer,attachmentPanelHtml,createAttachmentManager } from './views-core.js?v=20261204_sejong1';
-import { PERMITS } from './data/permit-types.js?v=20261204_sejong1';
+import { esc,state,conn,canEdit,getSupabaseConfig,today,toast } from './core.js?v=20261204_hub1';
+import { openDrawer,closeDrawer,attachmentPanelHtml,createAttachmentManager } from './views-core.js?v=20261204_hub1';
+import { PERMITS } from './data/permit-types.js?v=20261204_hub1';
 
 async function request(cmd){
   if(conn.mode!=='supabase')throw Error('공동 계정으로 로그인해 주세요.');
@@ -20,6 +20,7 @@ function editor(kind,half,refresh){
       input('title',tbm?'회의 주제':'작업명')+`<label class="fld">${tbm?'위험요인 · 전달사항':'작업 범위 · 위험요인 · 안전조치'}<textarea class="inp" name="detail"></textarea></label>`+
       (tbm?input('attendees','참석자 로그인 아이디 (쉼표로 구분)'):`<label class="fld">작업 유형<select name="type" class="inp">${Object.keys(PERMITS).map(t=>`<option>${esc(t)}</option>`).join('')}</select></label><div id="permitChecks"></div>`)+attachmentPanelHtml([],true,{hint:'회의 사진 또는 작업계획서를 첨부하세요.'})),
     onOpen(root){
+      const siteInput=root.querySelector('[name=site]');if(siteInput&&!siteInput.value)siteInput.value='세종물류센터';
       if(!metrics)manager=createAttachmentManager(root,{editable:true,itemId:kind+':'+id,half});
       const select=root.querySelector('[name=type]');if(select){const render=()=>{root.querySelector('#permitChecks').innerHTML=PERMITS[select.value].map(x=>`<label class="fld"><span><input type="checkbox" value="${esc(x)}"> ${esc(x)}</span></label>`).join('');};select.onchange=render;render();}
     },

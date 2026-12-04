@@ -6,14 +6,14 @@ import {
   APP, $, $$, esc, state, conn, initSupabase, loadAll, onChange,
   restoreSession, signIn, signUp, signOut, canEdit, currentHalf, recentHalves, halfLabel,
   getRecord, toast, showSpinner, hideSpinner, scheduleDailyAutoBackup
-} from './core.js?v=20261204_sejong1';
-import { MSSA_ITEMS, OSHA_ITEMS, ISO_ITEMS, ROLES } from './data/frameworks.js?v=20261204_sejong1';
+} from './core.js?v=20261204_hub1';
+import { MSSA_ITEMS, OSHA_ITEMS, ISO_ITEMS, ROLES } from './data/frameworks.js?v=20261204_hub1';
 import {
   renderDashboard, bindDashboardEvents, renderCompliance, bindComplianceEvents, openItemDrawer, resetFilter
-} from './views-core.js?v=20261204_sejong1';
+} from './views-core.js?v=20261204_hub1';
 import {
   renderDocuments, bindDocumentEvents,
-  renderInspection, bindInspectionEvents, showSejongDesk,
+  renderInspection, bindInspectionEvents, showSejongDesk, showCenterRegister,
   renderCapa, bindCapaEvents,
   renderEvidence, bindEvidenceEvents,
   renderOrg, bindOrgEvents,
@@ -22,13 +22,16 @@ import {
   renderBackup, bindBackupEvents,
   renderRestore, bindRestoreEvents,
   renderMemo, bindMemoEvents
-} from './views-ext.js?v=20261204_sejong1';
+} from './views-ext.js?v=20261204_hub1';
 
 /* ---------------- 화면 정의 ---------------- */
-import { showFieldWork } from './field-work.js?v=20261204_sejong1';
+import { showFieldWork } from './field-work.js?v=20261204_hub1';
 /* roles가 없으면 로그인한 모든 사용자에게 보인다. roles가 있으면 그 권한만 접근할 수 있다. */
 const NAV = [
-  { group: '이행 현황', items: [
+  { group: '물류센터 운영', items: [
+    { key:'sejong',icon:'🏭',label:'센터 업무 홈',crumb:'센터 운영',title:'세종물류센터 업무 홈' },
+    { key:'expense',icon:'🧾',label:'안전관리 사용 비용',crumb:'센터 운영',title:'안전관리 사용 비용' },
+    { key:'resource',icon:'🔗',label:'외부 업무 · 자료 위치',crumb:'센터 운영',title:'외부 업무 · 자료 위치' },
     { key:'dashboard', icon:'📊', label:'종합 대시보드', crumb:'현황', title:'안전보건관리체계 종합 이행 현황' }
   ]},
   { group: '법령 이행관리', items: [
@@ -39,7 +42,6 @@ const NAV = [
     { key:'documents', icon:'📁', label:'절차서 · 지침서', crumb:'문서체계', title:'안전보건 문서체계 (매뉴얼·절차서·지침서·양식)' }
   ]},
   { group: '실행 관리', items: [
-    { key:'sejong', icon:'🏭', label:'세종 현장 업무', crumb:'현장 실행', title:'세종물류센터 안전보건 현장 업무' },
     { key:'tbm',icon:'👷',label:'작업 전 안전회의',crumb:'현장 실행',title:'작업 전 안전회의 · 참석 확인' },
     { key:'permits',icon:'📋',label:'작업허가 · 결재',crumb:'현장 실행',title:'작업허가 신청 · 결재' },
     { key:'siteStats',icon:'📊',label:'사업장별 통계',crumb:'현장 실행',title:'사업장별 실행 현황' },
@@ -105,7 +107,7 @@ function renderLogin() {
         <img src="assets/asung-group-symbol.png" alt="아성다이소" onerror="this.style.display='none'">
         <div>
           <div class="t1">ASUNG DAISO · SAFETY &amp; HEALTH</div>
-          <div class="t2">안전보건관리체계<br>이행 관리 시스템</div>
+          <div class="t2">아성다이소 물류센터<br>안전관리 통합 앱</div>
         </div>
       </div>
       <form id="loginForm" autocomplete="on">
@@ -258,7 +260,7 @@ function renderShell() {
         <img src="assets/asung-group-symbol.png" alt="" onerror="this.style.display='none'">
         <div class="nm">
           <div class="a">ASUNG DAISO</div>
-          <div class="b">안전보건관리체계</div>
+          <div class="b">물류센터 안전관리 통합 앱</div>
         </div>
       </div>
       <div class="side-scroll" id="navRoot"></div>
@@ -330,9 +332,9 @@ function renderNav() {
 
 /* ---------------- 라우팅 ---------------- */
 function currentView() {
-  const k = (location.hash || '').replace(/^#\/?/, '') || 'dashboard';
+  const k = (location.hash || '').replace(/^#\/?/, '') || 'sejong';
   const meta = NAV_FLAT.find(i => i.key === k);
-  return (meta && navAllowed(meta)) ? k : 'dashboard';
+  return (meta && navAllowed(meta)) ? k : 'sejong';
 }
 
 function route() {
@@ -358,6 +360,8 @@ function route() {
   const openItem = id => openItemDrawer(id, rerender);
 
   switch (key) {
+    case 'expense': case 'resource':
+      showCenterRegister(view,key); break;
     case 'sejong':
       showSejongDesk(view,rerender);
       break;
